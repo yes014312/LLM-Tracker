@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>줍줍냥이 — 가구 할인·신상품 소식 한눈에 보기</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #233D4D;
+      --primary-hover: #1A2E3B;
+      --on-primary: #FFFFFF;
+      --accent: #DC5F00;
+      --accent-hover: #C25100;
+      --on-accent: #FFFFFF;
+
+      --bg: #FFFFFF;
+      --surface: #EAEFEF;
+      --surface-subtle: #F4F6F7;
+      --surface-elevated: #FFFFFF;
+      --on-surface: #1E262C;
+      --on-surface-muted: #4F5B66;
+      --on-surface-subtle: #686D76;
+      --border-subtle: rgba(35, 61, 77, 0.12);
+
+      --signal-green: #1B7F5C;
+      --signal-amber: #D9820B;
+      --signal-red: #C93B3B;
+      --signal-info: #3D637A;
+
+      --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --radius-xs: 4px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-float: 0 8px 24px rgba(20, 25, 29, 0.10);
+      --transition: 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    [data-theme="dark"] {
+      --primary: #2D4F63;
+      --primary-hover: #376078;
+      --on-primary: #FFFFFF;
+      --accent: #FF9B51;
+      --accent-hover: #E8863D;
+      --on-accent: #14191D;
+
+      --bg: #14191D;
+      --surface: #1D242A;
+      --surface-subtle: #181F25;
+      --surface-elevated: #25343F;
+      --on-surface: #EAEFEF;
+      --on-surface-muted: #BFC9D1;
+      --on-surface-subtle: #7F8E9B;
+      --border-subtle: rgba(191, 201, 209, 0.12);
+
+      --signal-green: #32A87D;
+      --signal-amber: #F0A130;
+      --signal-red: #E05A5A;
+      --signal-info: #6D9BB5;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--on-surface);
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--on-surface);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      transition: background-color var(--transition), color var(--transition);
+      line-height: 1.6;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--on-surface);
+      min-height: 44px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--on-surface-subtle);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-xs);
+      background-color: var(--surface);
+      color: var(--on-surface-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .signal-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background-color: var(--signal-green);
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--surface-subtle);
+      color: var(--on-surface);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color var(--transition), border-color var(--transition);
+    }
+
+    .theme-btn:hover {
+      background-color: var(--surface);
+    }
+
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    /* Hero Section */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 32px;
+      align-items: end;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-code {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: var(--radius-xs);
+      background-color: var(--surface);
+      color: var(--on-surface-muted);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    .hero-code strong {
+      color: var(--accent);
+    }
+
+    .hero-title {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.025em;
+      margin-bottom: 16px;
+      color: var(--on-surface);
+    }
+
+    .hero-desc {
+      font-size: 16px;
+      color: var(--on-surface-muted);
+      max-width: 580px;
+      line-height: 1.65;
+    }
+
+    .hero-desc strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    /* Pipeline Spec Panel (Hero Graphic — 1 per screen) */
+    .pipeline-panel {
+      background-color: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pipeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--on-surface-subtle);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .pipeline-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pipeline-steps li {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      align-items: start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--on-surface);
+    }
+
+    .step-badge {
+      display: inline-grid;
+      place-items: center;
+      height: 24px;
+      border-radius: var(--radius-xs);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .step-text small {
+      display: block;
+      font-size: 12px;
+      color: var(--on-surface-subtle);
+      margin-top: 2px;
+    }
+
+    /* Section Header */
+    .section {
+      margin-top: 48px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .section-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: -0.015em;
+    }
+
+    .section-meta {
+      font-size: 13px;
+      color: var(--on-surface-subtle);
+    }
+
+    /* TOP 5 Asymmetric Grid (1 Full-width + 2x2) */
+    .top5-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .deal-card {
+      background-color: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: transform var(--transition), background-color var(--transition);
+    }
+
+    .deal-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .deal-card.featured {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+      background-color: var(--primary);
+      color: var(--on-primary);
+      padding: 28px;
+    }
+
+    .deal-card.featured .card-source,
+    .deal-card.featured .card-time,
+    .deal-card.featured .card-note {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .deal-card.featured .rank-tag {
+      background-color: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .deal-card.featured .source-tag {
+      background-color: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+
+    .deal-card.featured .discount-value {
+      color: #FF9B51;
+    }
+
+    .deal-card.featured .card-cta {
+      background-color: var(--accent-hover);
+      color: #FFFFFF;
+    }
+
+    .deal-card.featured .card-cta:hover {
+      background-color: var(--accent);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rank-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      background-color: var(--bg);
+      color: var(--on-surface-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .type-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .type-tag.sale {
+      background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
+    }
+
+    .type-tag.new {
+      background-color: color-mix(in srgb, var(--signal-green) 14%, transparent);
+      color: var(--signal-green);
+    }
+
+    .card-time {
+      font-size: 12px;
+      color: var(--on-surface-subtle);
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+      margin-top: 8px;
+    }
+
+    .deal-card.featured .card-title {
+      font-size: 24px;
+      line-height: 1.35;
+    }
+
+    .card-note {
+      font-size: 14px;
+      color: var(--on-surface-muted);
+      margin-top: 6px;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .deal-card.featured .card-bottom {
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .price-block {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .discount-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .deal-card.featured .discount-value {
+      font-size: 32px;
+    }
+
+    .price-value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .card-cta {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .card-cta:hover {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .card-cta:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+      background-color: var(--surface-subtle);
+      border-radius: var(--radius-lg);
+      margin-bottom: 16px;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg);
+      color: var(--on-surface-muted);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .chip-btn:hover {
+      border-color: var(--primary);
+      color: var(--on-surface);
+    }
+
+    .chip-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    .chip-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .filter-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background-color: var(--surface);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--on-surface-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .seg-btn[aria-selected="true"] {
+      background-color: var(--bg);
+      color: var(--on-surface);
+    }
+
+    .seg-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .search-input {
+      min-height: 44px;
+      min-width: 220px;
+      padding: 0 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--bg);
+      color: var(--on-surface);
+      font-family: var(--font-sans);
+      font-size: 14px;
+    }
+
+    .search-input::placeholder {
+      color: var(--on-surface-subtle);
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: transparent;
+    }
+
+    /* Railway Timetable List */
+    .timetable {
+      border-top: 2px solid var(--primary);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .timetable-head {
+      display: grid;
+      grid-template-columns: 96px 112px 1fr 160px 104px;
+      gap: 12px;
+      padding: 12px 16px;
+      background-color: var(--surface-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--on-surface-subtle);
+    }
+
+    .timetable-row {
+      display: grid;
+      grid-template-columns: 96px 112px 1fr 160px 104px;
+      gap: 12px;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color var(--transition);
+    }
+
+    .timetable-row:last-child {
+      border-bottom: none;
+    }
+
+    .timetable-row:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    .col-time {
+      font-size: 13px;
+      color: var(--on-surface-subtle);
+    }
+
+    .col-title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .row-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--on-surface);
+      word-break: keep-all;
+    }
+
+    .row-sub {
+      font-size: 13px;
+      color: var(--on-surface-muted);
+    }
+
+    .col-price {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      text-align: right;
+    }
+
+    .row-discount {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .row-price {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .col-link {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .row-cta {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .row-cta:hover {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .row-cta:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      background-color: var(--surface-subtle);
+      border-radius: var(--radius-lg);
+      display: none;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    .empty-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      font-size: 14px;
+      color: var(--on-surface-muted);
+      margin-bottom: 20px;
+    }
+
+    .reset-btn {
+      min-height: 44px;
+      padding: 0 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--surface-subtle);
+      padding: 32px 20px;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      font-size: 13px;
+      color: var(--on-surface-subtle);
+    }
+
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .keyword-tag {
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      background-color: var(--surface);
+      color: var(--on-surface-muted);
+      font-size: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+      .deal-card.featured {
+        grid-template-columns: 1fr;
+      }
+      .deal-card.featured .card-bottom {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .hero-title {
+        font-size: 26px;
+      }
+      .top5-grid {
+        grid-template-columns: 1fr;
+      }
+      .sync-pill {
+        display: none;
+      }
+      .timetable-head {
+        display: none;
+      }
+      .timetable-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 16px 12px;
+      }
+      .col-price {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+        text-align: left;
+      }
+      .col-link {
+        justify-content: stretch;
+      }
+      .row-cta {
+        width: 100%;
+      }
+      .search-input {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="줍줍냥이 홈">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 11V6l4 2.5h8L20 6v5" />
+            <rect x="4" y="10" width="16" height="9" rx="2" />
+            <circle cx="9" cy="14.5" r="1" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="14.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">줍줍냥이</span>
+          <span class="brand-sub mono">FURNITURE DEAL RADAR</span>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <div class="sync-pill mono" title="하루 주기로 수집해요">
+          <span class="signal-dot" aria-hidden="true"></span>
+          <span>SYNC 24H · 오늘 09:00</span>
+        </div>
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="화면 테마 전환">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeLabel">다크 모드</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div>
+        <div class="hero-code mono">
+          <strong>TRACKING</strong>
+          <span>리바트 · 한샘 · 오늘의집 · 신세계 · 롯데백화점</span>
+        </div>
+        <h1 id="heroTitle" class="hero-title">
+          인테리어 가구 할인 소식,<br />한 페이지에서 바로 확인해요
+        </h1>
+        <p class="hero-desc">
+          예전에는 할인 혜택을 사이트마다 직접 들어가서 찾아야 했어요.<br />
+          <strong>줍줍냥이</strong>가 하루에 한 번 주요 가구 브랜드와 백화점 사이트를 확인해
+          할인·신상품 소식만 깔끔하게 모아드려요.
+        </p>
+      </div>
+
+      <aside class="pipeline-panel" aria-label="줍줍냥이 수집 방식">
+        <div class="pipeline-header mono">
+          <span>PIPELINE · 03 STEPS</span>
+          <span>AUTO DAILY</span>
+        </div>
+        <ol class="pipeline-steps">
+          <li>
+            <span class="step-badge mono">01</span>
+            <div class="step-text">
+              <strong>하루 주기로 새 글을 모아요</strong>
+              <small>오늘의집, 리바트, 한샘, 신세계·롯데백화점</small>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge mono">02</span>
+            <div class="step-text">
+              <strong>할인·신상품 소식만 남겨요</strong>
+              <small>가구 키워드와 무관한 일반 공지는 걸러내요</small>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge mono">03</span>
+            <div class="step-text">
+              <strong>출처·가격·링크를 최신순으로 보여줘요</strong>
+              <small>원문에 없는 가격이나 할인 폭은 깔끔하게 생략해요</small>
+            </div>
+          </li>
+        </ol>
+      </aside>
+    </section>
+
+    <!-- TOP 5 Section -->
+    <section class="section" aria-labelledby="top5Heading">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-eyebrow mono">TOP 05 · HIGH DISCOUNT</span>
+          <h2 id="top5Heading" class="section-title">할인 폭이 큰 가구 TOP 5</h2>
+        </div>
+        <span class="section-meta mono">할인율 상위 5건 · 최신순 정렬</span>
+      </div>
+
+      <div id="top5Grid" class="top5-grid"></div>
+    </section>
+
+    <!-- Full Timetable Feed -->
+    <section class="section" aria-labelledby="feedHeading">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-eyebrow mono">TIMETABLE FEED</span>
+          <h2 id="feedHeading" class="section-title">전체 가구 소식</h2>
+        </div>
+        <span id="resultCount" class="section-meta mono">총 0건</span>
+      </div>
+
+      <div class="filter-bar" role="region" aria-label="가구 소식 필터">
+        <div class="chip-group" id="sourceChips" role="group" aria-label="출처 선택">
+          <button type="button" class="chip-btn" data-source="전체" aria-pressed="true">전체</button>
+          <button type="button" class="chip-btn" data-source="오늘의집" aria-pressed="false">오늘의집</button>
+          <button type="button" class="chip-btn" data-source="리바트" aria-pressed="false">리바트</button>
+          <button type="button" class="chip-btn" data-source="한샘" aria-pressed="false">한샘</button>
+          <button type="button" class="chip-btn" data-source="신세계" aria-pressed="false">신세계</button>
+          <button type="button" class="chip-btn" data-source="롯데백화점" aria-pressed="false">롯데백화점</button>
+        </div>
+
+        <div class="filter-right">
+          <div class="seg-tabs" role="tablist" aria-label="소식 유형">
+            <button type="button" class="seg-btn" role="tab" data-type="전체" aria-selected="true">전체</button>
+            <button type="button" class="seg-btn" role="tab" data-type="할인" aria-selected="false">할인</button>
+            <button type="button" class="seg-btn" role="tab" data-type="신상품" aria-selected="false">신상품</button>
+          </div>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="가구명·브랜드 검색 (예: 식탁, 소파)"
+            aria-label="가구명 또는 브랜드 검색"
+          />
+        </div>
+      </div>
+
+      <div class="timetable" id="timetableWrap">
+        <div class="timetable-head mono" aria-hidden="true">
+          <span>UPDATED</span>
+          <span>SOURCE</span>
+          <span>ITEM / EVENT</span>
+          <span style="text-align:right;">PRICE / OFF</span>
+          <span style="text-align:right;">LINK</span>
+        </div>
+        <div id="timetableBody"></div>
+      </div>
+
+      <div id="emptyState" class="empty-state" role="status">
+        <p class="empty-title">조건에 맞는 가구 소식이 없어요</p>
+        <p class="empty-desc">필터를 초기화하면 오늘 수집한 모든 할인·신상품 소식을 볼 수 있어요.</p>
+        <button type="button" id="resetFilterBtn" class="reset-btn">필터 초기화하기</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong style="color: var(--on-surface);">줍줍냥이</strong> · 인테리어 가구 할인·신상품 아카이브
+        <div class="keyword-list mono" aria-label="추적 키워드">
+          <span class="keyword-tag">#리바트</span>
+          <span class="keyword-tag">#한샘</span>
+          <span class="keyword-tag">#오늘의집</span>
+          <span class="keyword-tag">#신세계</span>
+          <span class="keyword-tag">#롯데백화점</span>
+          <span class="keyword-tag">#가구</span>
+        </div>
+      </div>
+      <div class="mono" style="font-size: 12px;">
+        원문에 없는 가격·할인 폭은 표기하지 않아요 · 매일 09:00 자동 갱신
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 샘플 데이터 (실제 크롤러 JSON으로 교체 가능)
+    // 원문에 가격(price)이나 할인 폭(discount)이 없으면 null로 두고 화면에서 생략
+    const DEALS = [
+      {
+        id: "D-01",
+        source: "리바트",
+        type: "할인",
+        title: "리바트 세라믹 6인용 식탁 세트 시즌 오프 특가",
+        summary: "상판 스크래치 방지 포세린 세라믹 · 입주 고객 추가 혜택 포함",
+        discount: 42,
+        price: 1190000,
+        updatedAt: "2026-11-24T08:50:00",
+        url: "https://mall.hyundailivart.co.kr/"
+      },
+      {
+        id: "D-02",
+        source: "한샘",
+        type: "할인",
+        title: "한샘 바흐 703 4인용 천연면피 가죽 소파 기획전",
+        summary: "헤드레스트 각도 조절 · 무료 지정일 배송 지원",
+        discount: 38,
+        price: 1840000,
+        updatedAt: "2026-11-24T08:30:00",
+        url: "https://mall.hanssem.com/"
+      },
+      {
+        id: "D-03",
+        source: "오늘의집",
+        type: "할인",
+        title: "오늘의집 바이너리 위크 모듈형 원목 거실장",
+        summary: "화이트 오크 무늬목 마감 · 오늘의집 단독 특가",
+        discount: 35,
+        price: 429000,
+        updatedAt: "2026-11-24T08:15:00",
+        url: "https://ohou.se/"
+      },
+      {
+        id: "D-04",
+        source: "신세계",
+        type: "할인",
+        title: "신세계백화점 리빙 페어 프리미엄 매트리스 Q/K 특별전",
+        summary: "행사 카드 결제 시 즉시 할인 적용",
+        discount: 31,
+        price: 2150000,
+        updatedAt: "2026-11-24T07:45:00",
+        url: "https://www.shinsegae.com/"
+      },
+      {
+        id: "D-05",
+        source: "롯데백화점",
+        type: "할인",
+        title: "롯데백화점 홈스타일링 위크 북유럽 원목 다이닝 체어 2+1",
+        summary: "매장 및 온라인몰 동시 진행 · 한정 수량",
+        discount: 28,
+        price: 380000,
+        updatedAt: "2026-11-24T07:10:00",
+        url: "https://www.lotteshopping.com/"
+      },
+      {
+        id: "D-06",
+        source: "롯데백화점",
+        type: "할인",
+        title: "롯데백화점 입주 가구 페어 — 브랜드별 사은품 및 상품권 증정",
+        summary: "원문에 개별 상품 가격 및 할인율 미표기 (매장 상담 기준)",
+        discount: null,
+        price: null,
+        updatedAt: "2026-11-24T06:55:00",
+        url: "https://www.lotteshopping.com/"
+      },
+      {
+        id: "D-07",
+        source: "리바트",
+        type: "신상품",
+        title: "리바트 2026 겨울 신상 모듈 패브릭 소파 '알토' 출시",
+        summary: "이지클린 발수 원단 적용 · 3인/4인/카우치 조합 가능",
+        discount: null,
+        price: 1590000,
+        updatedAt: "2026-11-23T22:40:00",
+        url: "https://mall.hyundailivart.co.kr/"
+      },
+      {
+        id: "D-08",
+        source: "한샘",
+        type: "할인",
+        title: "한샘 유로 505 호텔식 침대 프레임 + 협탁 패키지",
+        summary: "무드 조명 내장형 · 신규 입주 고객 대상",
+        discount: 22,
+        price: 980000,
+        updatedAt: "2026-11-23T19:20:00",
+        url: "https://mall.hanssem.com/"
+      },
+      {
+        id: "D-09",
+        source: "신세계",
+        type: "신상품",
+        title: "신세계 까사미아 2026 윈터 컬렉션 '캄포 슬림' 공개",
+        summary: "좁은 거실에도 배치하기 좋은 콤팩트 깊이 설계",
+        discount: null,
+        price: null,
+        updatedAt: "2026-11-23T17:05:00",
+        url: "https://www.shinsegae.com/"
+      },
+      {
+        id: "D-10",
+        source: "오늘의집",
+        type: "할인",
+        title: "오늘의집 서재 인테리어 모션데스크 1600mm 특가",
+        summary: "듀얼 모터 · 메모리 높이 조절 4단 지원",
+        discount: 24,
+        price: 349000,
+        updatedAt: "2026-11-23T15:30:00",
+        url: "https://ohou.se/"
+      }
+    ];
+
+    const state = {
+      source: "전체",
+      type: "전체",
+      query: ""
+    };
+
+    const formatPrice = (price) =>
+      typeof price === "number" ? `${price.toLocaleString("ko-KR")}원` : "";
+
+    const formatTime = (iso) => {
+      const d = new Date(iso);
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${mm}.${dd} ${hh}:${min}`;
+    };
+
+    // 완료 기준: 할인 폭이 큰 5개 가구를 뽑아 최신순으로 상위에 배치
+    function renderTop5() {
+      const top5Grid = document.getElementById("top5Grid");
+      const top5 = [...DEALS]
+        .filter((item) => typeof item.discount === "number")
+        .sort((a, b) => b.discount - a.discount)
+        .slice(0, 5)
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+      top5Grid.innerHTML = top5
+        .map((item, idx) => {
+          const isFeatured = idx === 0;
+          const rankLabel = `NO.0${idx + 1}`;
+          const priceHtml =
+            item.discount !== null || item.price !== null
+              ? `<div class="price-block">
+                  ${item.discount !== null ? `<span class="discount-value mono">${item.discount}% OFF</span>` : ""}
+                  ${item.price !== null ? `<span class="price-value tabular">${formatPrice(item.price)}</span>` : ""}
+                </div>`
+              : "";
+
+          return `
+            <article class="deal-card ${isFeatured ? "featured" : ""}">
+              <div>
+                <div class="card-top">
+                  <div class="tag-row">
+                    <span class="rank-tag mono">${rankLabel}</span>
+                    <span class="source-tag">${item.source}</span>
+                  </div>
+                  <span class="card-time mono">${formatTime(item.updatedAt)}</span>
+                </div>
+                <h3 class="card-title">${item.title}</h3>
+                <p class="card-note">${item.summary}</p>
+              </div>
+              <div class="card-bottom">
+                ${priceHtml}
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="card-cta">
+                  원문에서 보기 <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function renderFeed() {
+      const body = document.getElementById("timetableBody");
+      const wrap = document.getElementById("timetableWrap");
+      const empty = document.getElementById("emptyState");
+      const countEl = document.getElementById("resultCount");
+
+      const q = state.query.trim().toLowerCase();
+      const filtered = [...DEALS]
+        .filter((item) => {
+          const matchSource = state.source === "전체" || item.source === state.source;
+          const matchType = state.type === "전체" || item.type === state.type;
+          const matchQuery =
+            !q ||
+            item.title.toLowerCase().includes(q) ||
+            item.summary.toLowerCase().includes(q) ||
+            item.source.toLowerCase().includes(q);
+          return matchSource && matchType && matchQuery;
+        })
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+      countEl.textContent = `총 ${filtered.length}건 · 최신순`;
+
+      if (filtered.length === 0) {
+        wrap.style.display = "none";
+        empty.classList.add("visible");
+        return;
+      }
+
+      wrap.style.display = "block";
+      empty.classList.remove("visible");
+
+      body.innerHTML = filtered
+        .map((item) => {
+          const hasPriceInfo = item.discount !== null || item.price !== null;
+          const priceColHtml = hasPriceInfo
+            ? `
+              ${item.discount !== null ? `<span class="row-discount mono">-${item.discount}%</span>` : ""}
+              ${item.price !== null ? `<span class="row-price tabular">${formatPrice(item.price)}</span>` : ""}
+            `
+            : "";
+
+          return `
+            <div class="timetable-row">
+              <div class="col-time mono">${formatTime(item.updatedAt)}</div>
+              <div>
+                <span class="source-tag">${item.source}</span>
+              </div>
+              <div class="col-title">
+                <div class="row-title-line">
+                  <span class="type-tag ${item.type === "할인" ? "sale" : "new"}">${item.type}</span>
+                  <span class="row-title">${item.title}</span>
+                </div>
+                <span class="row-sub">${item.summary}</span>
+              </div>
+              <div class="col-price">
+                ${priceColHtml}
+              </div>
+              <div class="col-link">
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="row-cta">
+                  보러가기
+                </a>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // Event bindings
+    document.getElementById("sourceChips").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (!btn) return;
+      state.source = btn.dataset.source;
+      document.querySelectorAll(".chip-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      renderFeed();
+    });
+
+    document.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.type = btn.dataset.type;
+        document.querySelectorAll(".seg-btn").forEach((b) => {
+          b.setAttribute("aria-selected", String(b === btn));
+        });
+        renderFeed();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      renderFeed();
+    });
+
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      state.source = "전체";
+      state.type = "전체";
+      state.query = "";
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll(".chip-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.source === "전체"));
+      });
+      document.querySelectorAll(".seg-btn").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.type === "전체"));
+      });
+      renderFeed();
+    });
+
+    // Theme toggle
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
+
+    themeToggle.addEventListener("click", () => {
+      const html = document.documentElement;
+      const isDark = html.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      themeIcon.textContent = next === "dark" ? "☀" : "☾";
+      themeLabel.textContent = next === "dark" ? "라이트 모드" : "다크 모드";
+    });
+
+    // Initial render
+    renderTop5();
+    renderFeed();
+  </script>
+</body>
+</html>
