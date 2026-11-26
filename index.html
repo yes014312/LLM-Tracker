@@ -213,6 +213,50 @@
       outline-offset: 2px;
     }
 
+    .theme-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .ai-status-panel {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background-color: var(--surface-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .ai-readiness,
+    .ai-progress-text {
+      font-size: 13px;
+      color: var(--on-surface-muted);
+    }
+
+    .ai-readiness[data-state="unavailable"] {
+      color: var(--signal-red);
+    }
+
+    .ai-readiness[data-state="unknown"] {
+      color: var(--signal-amber);
+    }
+
+    .ai-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ai-progress {
+      width: min(320px, 100%);
+      height: 8px;
+      accent-color: var(--accent);
+    }
+
+    .ai-progress-text {
+      flex: 1;
+    }
+
     /* Main Container */
     .container {
       max-width: 1200px;
@@ -901,6 +945,15 @@
       .sync-pill {
         display: none;
       }
+      .ai-status-panel {
+        padding: 12px;
+      }
+      .ai-progress-row {
+        flex-wrap: wrap;
+      }
+      .ai-progress {
+        width: 100%;
+      }
       .timetable-head {
         display: none;
       }
@@ -923,6 +976,32 @@
       }
       .search-input {
         width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .header-inner {
+        gap: 8px;
+        padding-right: 12px;
+        padding-left: 12px;
+      }
+      .brand {
+        gap: 8px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .header-actions {
+        gap: 8px;
+      }
+      .ai-filter-btn,
+      .theme-btn {
+        padding-right: 8px;
+        padding-left: 8px;
+        white-space: nowrap;
+      }
+      .theme-btn {
+        gap: 4px;
       }
     }
 
@@ -957,6 +1036,7 @@
           <span class="signal-dot" aria-hidden="true"></span>
           <span>DATA · <span id="lastUpdated">불러오는 중</span></span>
         </div>
+        <button type="button" class="theme-btn ai-filter-btn" id="aiFilterBtn" disabled>AI로 거르기</button>
         <button type="button" class="theme-btn" id="themeToggle" aria-label="화면 테마 전환">
           <span id="themeIcon" aria-hidden="true">☾</span>
           <span id="themeLabel">다크 모드</span>
@@ -1040,6 +1120,16 @@
         수업용 가상 데이터예요. 상품명, 가격, 게시글과 원문 링크는 예시이며 실제 정보가 아니에요.
       </p>
       <p id="dataStatus" class="section-meta" role="status" aria-live="polite">데이터를 불러오고 있어요.</p>
+      <div class="ai-status-panel">
+        <p id="aiReadiness" class="ai-readiness" role="status" aria-live="polite">내장 AI 상태를 확인하고 있어요.</p>
+        <div class="ai-progress-row">
+          <progress id="aiProgress" class="ai-progress" max="100" value="0" aria-labelledby="aiProgressText" hidden></progress>
+          <span id="aiProgressText" class="ai-progress-text" role="status" aria-live="polite">
+            AI 필터를 실행하면 모델 준비와 게시글 처리 진행 상황을 보여드려요.
+          </span>
+          <button type="button" class="theme-btn" id="aiResetBtn" disabled>AI 필터 초기화</button>
+        </div>
+      </div>
 
       <div class="filter-bar" role="region" aria-label="가구 소식 필터">
         <div class="chip-group" id="sourceChips" role="group" aria-label="출처 선택">
@@ -1105,13 +1195,20 @@
     </div>
   </footer>
 
+  <script src="js/translator-ko.js"></script>
+  <script src="js/ai.js"></script>
   <script>
     let DEALS = [];
     const state = {
       source: "전체",
       type: "전체",
-      query: ""
+      query: "",
+      aiRelevantDeals: null,
+      aiRunning: false,
+      aiStatusLoading: true
     };
+    let aiDiagnosis = null;
+    let aiStatusRequest = 0;
 
     const escapeHtml = (value) =>
       String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -1147,6 +1244,7 @@
     function renderTop5() {
       const top5Grid = document.getElementById("top5Grid");
       const top5 = [...DEALS]
+        .filter((item) => !state.aiRelevantDeals || state.aiRelevantDeals.has(item))
         .filter((item) => typeof item.discount === "number" && Number.isFinite(item.discount))
         .sort((a, b) => b.discount - a.discount)
         .slice(0, 5)
@@ -1214,7 +1312,8 @@
             item.source.toLowerCase().includes(q) ||
             item.shop.toLowerCase().includes(q) ||
             item.category.toLowerCase().includes(q);
-          return matchSource && matchType && matchQuery;
+          const matchAi = !state.aiRelevantDeals || state.aiRelevantDeals.has(item);
+          return matchSource && matchType && matchQuery && matchAi;
         })
         .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 
@@ -1302,6 +1401,7 @@
 
         renderTop5();
         renderFeed();
+        document.getElementById("aiFilterBtn").disabled = DEALS.length === 0 || state.aiStatusLoading;
         document.getElementById("lastUpdated").textContent =
           payload.updated ? formatTime(payload.updated) : "업데이트 정보 없음";
         status.textContent = `수업용 가상 데이터 ${DEALS.length}건을 불러왔어요.`;
@@ -1312,7 +1412,235 @@
       }
     }
 
+    function getAiUnavailableReasons(diagnosis) {
+      const reasons = [];
+      if (!diagnosis.secure) reasons.push("보안 연결이 필요해요. localhost 또는 HTTPS에서 열어주세요.");
+      if (diagnosis.lm === "unsupported") reasons.push("LanguageModel API를 지원하는 데스크톱 Chrome 148 이상이 필요해요.");
+      else if (diagnosis.lm === "unavailable") reasons.push("이 기기에서 내장 언어 모델을 사용할 수 없어요.");
+      else if (diagnosis.lm === "상태 확인 시간 초과") reasons.push("언어 모델 상태 확인 시간이 초과됐어요.");
+      else if (diagnosis.lm.startsWith("오류(")) reasons.push(`언어 모델 상태 확인 오류: ${diagnosis.lm}`);
+      else if (!["available", "downloadable", "downloading", "확인 중"].includes(diagnosis.lm)) {
+        reasons.push(`언어 모델 상태를 확인할 수 없어요: ${diagnosis.lm}`);
+      }
+      if (diagnosis.translate === "unsupported") reasons.push("Translator API를 지원하는 데스크톱 Chrome 138 이상이 필요해요.");
+      else if (diagnosis.translate === "unavailable") reasons.push("한국어-영어 번역 모델을 사용할 수 없어요.");
+      else if (diagnosis.translate === "상태 확인 시간 초과") reasons.push("번역 모델 상태 확인 시간이 초과됐어요.");
+      else if (diagnosis.translate.startsWith("오류(")) reasons.push(`번역 상태 확인 오류: ${diagnosis.translate}`);
+      else if (!["available", "downloadable", "downloading", "확인 중"].includes(diagnosis.translate)) {
+        reasons.push(`번역 모델 상태를 확인할 수 없어요: ${diagnosis.translate}`);
+      }
+      if (diagnosis.lm === "확인 중" || diagnosis.translate === "확인 중") {
+        reasons.push("모델 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+      }
+      return reasons;
+    }
+
+    function getAiBlockingReasons(diagnosis) {
+      const reasons = [];
+      if (!diagnosis.secure) reasons.push("보안 연결이 필요해요. localhost 또는 HTTPS에서 열어주세요.");
+      if (diagnosis.lm === "unsupported") reasons.push("LanguageModel API를 지원하는 데스크톱 Chrome 148 이상이 필요해요.");
+      else if (diagnosis.lm === "unavailable") reasons.push("이 기기에서 내장 언어 모델을 사용할 수 없어요.");
+      if (diagnosis.translate === "unsupported") reasons.push("Translator API를 지원하는 데스크톱 Chrome 138 이상이 필요해요.");
+      else if (diagnosis.translate === "unavailable") reasons.push("한국어-영어 번역 모델을 사용할 수 없어요.");
+      return reasons;
+    }
+
+    async function readAvailability(getStatus) {
+      let timeoutId;
+      const request = Promise.resolve()
+        .then(getStatus)
+        .catch((error) => `오류(${error.name || "Error"})`);
+      try {
+        return await Promise.race([
+          request,
+          new Promise((resolve) => {
+            timeoutId = setTimeout(() => resolve("상태 확인 시간 초과"), 8000);
+          })
+        ]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function renderAiDiagnosis() {
+      const readiness = document.getElementById("aiReadiness");
+      readiness.textContent =
+        `secure: ${aiDiagnosis.secure} · LM: ${aiDiagnosis.lm} · Translator: ${aiDiagnosis.translate}`;
+      const reasons = getAiUnavailableReasons(aiDiagnosis);
+      const pending = aiDiagnosis.lm === "확인 중" || aiDiagnosis.translate === "확인 중";
+      const blockingReasons = getAiBlockingReasons(aiDiagnosis);
+      const unknown = reasons.length > 0 && blockingReasons.length === 0;
+      readiness.dataset.state = pending ? "pending" : blockingReasons.length ? "unavailable" : unknown ? "unknown" : "available";
+      if (pending && !state.aiRunning) {
+        document.getElementById("aiProgressText").textContent = "내장 AI 및 번역 모델 상태를 확인하고 있어요.";
+      } else if (blockingReasons.length && !state.aiRunning) {
+        document.getElementById("aiProgressText").textContent = `AI를 사용할 수 없어요: ${reasons.join(" ")}`;
+      } else if (unknown && !state.aiRunning) {
+        document.getElementById("aiProgressText").textContent =
+          `모델 상태를 확인하지 못했어요. 버튼을 눌러 준비를 시도할 수 있어요. ${reasons.join(" ")}`;
+      }
+    }
+
+    async function refreshAiDiagnosis() {
+      const requestId = ++aiStatusRequest;
+      state.aiStatusLoading = true;
+      aiDiagnosis = { secure: isSecureContext, lm: "확인 중", translate: "확인 중" };
+      renderAiDiagnosis();
+
+      const [lm, translate] = await Promise.all([
+        readAvailability(() => AI.status()),
+        readAvailability(() => KoTranslate.status("ko", "en"))
+      ]);
+      if (requestId !== aiStatusRequest) return [];
+
+      aiDiagnosis = { secure: isSecureContext, lm, translate };
+      state.aiStatusLoading = false;
+      renderAiDiagnosis();
+      document.getElementById("aiFilterBtn").disabled = DEALS.length === 0 || state.aiRunning;
+      return getAiUnavailableReasons(aiDiagnosis);
+    }
+
+    function updateAiDownloadProgress(progressByModel, loaded, model) {
+      if (!Number.isFinite(loaded)) return;
+      const percent = Math.max(0, Math.min(100, loaded * 100));
+      progressByModel.set(model, percent);
+      const progress = document.getElementById("aiProgress");
+      const values = [...progressByModel.values()];
+      progress.hidden = false;
+      progress.value = values.reduce((sum, value) => sum + value, 0) / values.length;
+      const labels = {
+        "language-model": "언어 모델",
+        "ko>en": "한국어→영어 번역 모델",
+        "en>ko": "영어→한국어 번역 모델"
+      };
+      document.getElementById("aiProgressText").textContent =
+        `모델 다운로드 중 · ${labels[model] || model} ${Math.round(percent)}%`;
+    }
+
+    function clearAiFilter() {
+      state.aiRelevantDeals = null;
+      document.getElementById("aiResetBtn").disabled = true;
+      renderTop5();
+      renderFeed();
+      document.getElementById("aiProgressText").textContent =
+        "AI 필터를 초기화했어요. 기본 게시글 목록을 보여드려요.";
+    }
+
+    async function applyAiFilter(modelReady, translatorReady) {
+      const button = document.getElementById("aiFilterBtn");
+      const resetButton = document.getElementById("aiResetBtn");
+      const progress = document.getElementById("aiProgress");
+      const progressText = document.getElementById("aiProgressText");
+      try {
+        const preparations = await Promise.allSettled([modelReady, translatorReady]);
+        const failedPreparation = preparations.find((result) => result.status === "rejected");
+        if (failedPreparation) throw failedPreparation.reason;
+
+        progress.hidden = false;
+        progress.value = 0;
+        progressText.textContent = "모델 준비가 끝났어요. 판단 기준과 응답 형식을 불러오고 있어요.";
+
+        const prompt = await AI.loadPrompt("./ai/prompt.md");
+        if (!prompt.includes("User's interests: furniture discounts and new furniture product launches.")) {
+          throw new Error("ai/prompt.md를 읽지 못했거나 가구 관련 판단 기준이 없어요.");
+        }
+        const schemaResponse = await fetch("./ai/schema.json", { cache: "no-store" });
+        if (!schemaResponse.ok) throw new Error(`ai/schema.json을 불러오지 못했어요 (HTTP ${schemaResponse.status}).`);
+        const schemaFile = await schemaResponse.json();
+        const schema = await AI.loadSchema("./ai/schema.json");
+        if (JSON.stringify(schema) !== JSON.stringify(schemaFile)) {
+          throw new Error("ai/schema.json의 응답 형식을 확인하지 못했어요.");
+        }
+        if (
+          !schema.properties ||
+          schema.properties.relevant?.type !== "boolean" ||
+          !Array.isArray(schema.required) ||
+          !schema.required.includes("relevant")
+        ) {
+          throw new Error("ai/schema.json에 필요한 relevant 응답 항목이 없어요.");
+        }
+
+        const session = await AI.createSession(prompt);
+        const relevantDeals = new Set();
+        try {
+          for (let index = 0; index < DEALS.length; index += 1) {
+            const item = DEALS[index];
+            progressText.textContent = `게시글 제목 번역 및 관련성 판단 중 · ${index + 1}/${DEALS.length}`;
+            const translatedTitle = await KoTranslate.toEnglish(item.title);
+            const result = await AI.ask(session, translatedTitle, schema);
+            if (
+              !result ||
+              typeof result.relevant !== "boolean" ||
+              typeof result.price !== "string" ||
+              typeof result.discount !== "string" ||
+              typeof result.reason !== "string"
+            ) {
+              throw new Error(`게시글 ${index + 1}의 AI 응답이 schema.json 형식과 맞지 않아요.`);
+            }
+            if (result.relevant) relevantDeals.add(item);
+            progress.value = ((index + 1) / DEALS.length) * 100;
+          }
+        } finally {
+          session.destroy();
+        }
+
+        state.aiRelevantDeals = relevantDeals;
+        renderTop5();
+        renderFeed();
+        resetButton.disabled = false;
+        progress.value = 100;
+        progressText.textContent =
+          `판단 완료 · ${relevantDeals.size}/${DEALS.length}건의 가구 할인·신상품 소식을 남겼어요.`;
+        aiDiagnosis = { secure: isSecureContext, lm: "available", translate: "available" };
+        state.aiStatusLoading = false;
+        renderAiDiagnosis();
+      } catch (error) {
+        progressText.textContent = `AI 필터를 적용하지 못했어요: ${error.message}`;
+      } finally {
+        state.aiRunning = false;
+        button.disabled = DEALS.length === 0 || state.aiStatusLoading;
+        resetButton.disabled = !state.aiRelevantDeals;
+      }
+    }
+
     // Event bindings
+    document.getElementById("aiFilterBtn").addEventListener("click", () => {
+      if (state.aiRunning) return;
+      if (aiDiagnosis) {
+        const reasons = getAiBlockingReasons(aiDiagnosis);
+        if (reasons.length) {
+          document.getElementById("aiProgressText").textContent = `AI를 사용할 수 없어요: ${reasons.join(" ")}`;
+          return;
+        }
+      }
+
+      const button = document.getElementById("aiFilterBtn");
+      state.aiRunning = true;
+      button.disabled = true;
+      document.getElementById("aiResetBtn").disabled = true;
+      document.getElementById("aiProgress").hidden = false;
+      document.getElementById("aiProgress").value = 0;
+      document.getElementById("aiProgressText").textContent = "번역 및 언어 모델을 준비하고 있어요.";
+
+      try {
+        const progressByModel = new Map();
+        const modelPreparation = AI.prepare((loaded, model) => {
+          updateAiDownloadProgress(progressByModel, loaded, model);
+        });
+        const translatorPreparation = KoTranslate.prepare((loaded, model) => {
+          updateAiDownloadProgress(progressByModel, loaded, model);
+        });
+        void applyAiFilter(modelPreparation, translatorPreparation);
+      } catch (error) {
+        state.aiRunning = false;
+        button.disabled = DEALS.length === 0 || state.aiStatusLoading;
+        document.getElementById("aiResetBtn").disabled = !state.aiRelevantDeals;
+        document.getElementById("aiProgressText").textContent = `AI 필터를 적용하지 못했어요: ${error.message}`;
+      }
+    });
+
+    document.getElementById("aiResetBtn").addEventListener("click", clearAiFilter);
+
     document.getElementById("sourceChips").addEventListener("click", (e) => {
       const btn = e.target.closest(".chip-btn");
       if (!btn) return;
@@ -1342,13 +1670,16 @@
       state.source = "전체";
       state.type = "전체";
       state.query = "";
+      state.aiRelevantDeals = null;
       document.getElementById("searchInput").value = "";
+      document.getElementById("aiResetBtn").disabled = true;
       document.querySelectorAll(".chip-btn").forEach((b) => {
         b.setAttribute("aria-pressed", String(b.dataset.source === "전체"));
       });
       document.querySelectorAll(".seg-btn").forEach((b) => {
         b.setAttribute("aria-selected", String(b.dataset.type === "전체"));
       });
+      renderTop5();
       renderFeed();
     });
 
@@ -1367,6 +1698,7 @@
     });
 
     loadDeals();
+    refreshAiDiagnosis();
   </script>
 </body>
 </html>
