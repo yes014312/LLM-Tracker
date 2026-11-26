@@ -953,9 +953,9 @@
       </a>
 
       <div class="header-actions">
-        <div class="sync-pill mono" title="하루 주기로 수집해요">
+        <div class="sync-pill mono" title="data.json에 기록된 업데이트 시각이에요">
           <span class="signal-dot" aria-hidden="true"></span>
-          <span>SYNC 24H · 오늘 09:00</span>
+          <span>DATA · <span id="lastUpdated">불러오는 중</span></span>
         </div>
         <button type="button" class="theme-btn" id="themeToggle" aria-label="화면 테마 전환">
           <span id="themeIcon" aria-hidden="true">☾</span>
@@ -1036,6 +1036,10 @@
         </div>
         <span id="resultCount" class="section-meta mono">총 0건</span>
       </div>
+      <p class="section-meta" style="margin: -20px 0 24px;">
+        수업용 가상 데이터예요. 상품명, 가격, 게시글과 원문 링크는 예시이며 실제 정보가 아니에요.
+      </p>
+      <p id="dataStatus" class="section-meta" role="status" aria-live="polite">데이터를 불러오고 있어요.</p>
 
       <div class="filter-bar" role="region" aria-label="가구 소식 필터">
         <div class="chip-group" id="sourceChips" role="group" aria-label="출처 선택">
@@ -1096,135 +1100,32 @@
         </div>
       </div>
       <div class="mono" style="font-size: 12px;">
-        원문에 없는 가격·할인 폭은 표기하지 않아요 · 매일 09:00 자동 갱신
+        원문에 없는 가격·할인 폭은 표기하지 않아요 · 수업용 가상 데이터
       </div>
     </div>
   </footer>
 
   <script>
-    // 샘플 데이터 (실제 크롤러 JSON으로 교체 가능)
-    // 원문에 가격(price)이나 할인 폭(discount)이 없으면 null로 두고 화면에서 생략
-    const DEALS = [
-      {
-        id: "D-01",
-        source: "리바트",
-        type: "할인",
-        title: "리바트 세라믹 6인용 식탁 세트 시즌 오프 특가",
-        summary: "상판 스크래치 방지 포세린 세라믹 · 입주 고객 추가 혜택 포함",
-        discount: 42,
-        price: 1190000,
-        updatedAt: "2026-11-24T08:50:00",
-        url: "https://mall.hyundailivart.co.kr/"
-      },
-      {
-        id: "D-02",
-        source: "한샘",
-        type: "할인",
-        title: "한샘 바흐 703 4인용 천연면피 가죽 소파 기획전",
-        summary: "헤드레스트 각도 조절 · 무료 지정일 배송 지원",
-        discount: 38,
-        price: 1840000,
-        updatedAt: "2026-11-24T08:30:00",
-        url: "https://mall.hanssem.com/"
-      },
-      {
-        id: "D-03",
-        source: "오늘의집",
-        type: "할인",
-        title: "오늘의집 바이너리 위크 모듈형 원목 거실장",
-        summary: "화이트 오크 무늬목 마감 · 오늘의집 단독 특가",
-        discount: 35,
-        price: 429000,
-        updatedAt: "2026-11-24T08:15:00",
-        url: "https://ohou.se/"
-      },
-      {
-        id: "D-04",
-        source: "신세계",
-        type: "할인",
-        title: "신세계백화점 리빙 페어 프리미엄 매트리스 Q/K 특별전",
-        summary: "행사 카드 결제 시 즉시 할인 적용",
-        discount: 31,
-        price: 2150000,
-        updatedAt: "2026-11-24T07:45:00",
-        url: "https://www.shinsegae.com/"
-      },
-      {
-        id: "D-05",
-        source: "롯데백화점",
-        type: "할인",
-        title: "롯데백화점 홈스타일링 위크 북유럽 원목 다이닝 체어 2+1",
-        summary: "매장 및 온라인몰 동시 진행 · 한정 수량",
-        discount: 28,
-        price: 380000,
-        updatedAt: "2026-11-24T07:10:00",
-        url: "https://www.lotteshopping.com/"
-      },
-      {
-        id: "D-06",
-        source: "롯데백화점",
-        type: "할인",
-        title: "롯데백화점 입주 가구 페어 — 브랜드별 사은품 및 상품권 증정",
-        summary: "원문에 개별 상품 가격 및 할인율 미표기 (매장 상담 기준)",
-        discount: null,
-        price: null,
-        updatedAt: "2026-11-24T06:55:00",
-        url: "https://www.lotteshopping.com/"
-      },
-      {
-        id: "D-07",
-        source: "리바트",
-        type: "신상품",
-        title: "리바트 2026 겨울 신상 모듈 패브릭 소파 '알토' 출시",
-        summary: "이지클린 발수 원단 적용 · 3인/4인/카우치 조합 가능",
-        discount: null,
-        price: 1590000,
-        updatedAt: "2026-11-23T22:40:00",
-        url: "https://mall.hyundailivart.co.kr/"
-      },
-      {
-        id: "D-08",
-        source: "한샘",
-        type: "할인",
-        title: "한샘 유로 505 호텔식 침대 프레임 + 협탁 패키지",
-        summary: "무드 조명 내장형 · 신규 입주 고객 대상",
-        discount: 22,
-        price: 980000,
-        updatedAt: "2026-11-23T19:20:00",
-        url: "https://mall.hanssem.com/"
-      },
-      {
-        id: "D-09",
-        source: "신세계",
-        type: "신상품",
-        title: "신세계 까사미아 2026 윈터 컬렉션 '캄포 슬림' 공개",
-        summary: "좁은 거실에도 배치하기 좋은 콤팩트 깊이 설계",
-        discount: null,
-        price: null,
-        updatedAt: "2026-11-23T17:05:00",
-        url: "https://www.shinsegae.com/"
-      },
-      {
-        id: "D-10",
-        source: "오늘의집",
-        type: "할인",
-        title: "오늘의집 서재 인테리어 모션데스크 1600mm 특가",
-        summary: "듀얼 모터 · 메모리 높이 조절 4단 지원",
-        discount: 24,
-        price: 349000,
-        updatedAt: "2026-11-23T15:30:00",
-        url: "https://ohou.se/"
-      }
-    ];
-
+    let DEALS = [];
     const state = {
       source: "전체",
       type: "전체",
       query: ""
     };
 
-    const formatPrice = (price) =>
-      typeof price === "number" ? `${price.toLocaleString("ko-KR")}원` : "";
+    const escapeHtml = (value) =>
+      String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+
+    const formatPrice = (price) => {
+      if (typeof price === "number") return `${price.toLocaleString("ko-KR")}원`;
+      return typeof price === "string" ? price : "";
+    };
 
     const formatTime = (iso) => {
       const d = new Date(iso);
@@ -1235,24 +1136,36 @@
       return `${mm}.${dd} ${hh}:${min}`;
     };
 
-    // 완료 기준: 할인 폭이 큰 5개 가구를 뽑아 최신순으로 상위에 배치
+    const getType = (item) => {
+      if (item.type === "할인" || item.type === "신상품") return item.type;
+      const text = `${item.title} ${item.category}`;
+      if (/신제품|신상품|신형|신상|출시|공개/.test(text)) return "신상품";
+      if (item.source === "뽐뿌" || /할인|특가|세일|쿠폰|행사|쓱데이/.test(text)) return "할인";
+      return "";
+    };
+
     function renderTop5() {
       const top5Grid = document.getElementById("top5Grid");
       const top5 = [...DEALS]
-        .filter((item) => typeof item.discount === "number")
+        .filter((item) => typeof item.discount === "number" && Number.isFinite(item.discount))
         .sort((a, b) => b.discount - a.discount)
         .slice(0, 5)
         .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+      if (top5.length === 0) {
+        top5Grid.innerHTML = '<p class="section-meta">원문에 명시된 할인율이 있는 게시글이 없어요.</p>';
+        return;
+      }
 
       top5Grid.innerHTML = top5
         .map((item, idx) => {
           const isFeatured = idx === 0;
           const rankLabel = `NO.0${idx + 1}`;
           const priceHtml =
-            item.discount !== null || item.price !== null
+            item.discount !== null || (item.price !== null && item.price !== "")
               ? `<div class="price-block">
-                  ${item.discount !== null ? `<span class="discount-value mono">${item.discount}% OFF</span>` : ""}
-                  ${item.price !== null ? `<span class="price-value tabular">${formatPrice(item.price)}</span>` : ""}
+                  ${item.discount !== null ? `<span class="discount-value mono">${escapeHtml(item.discount)}% OFF</span>` : ""}
+                  ${item.price !== null && item.price !== "" ? `<span class="price-value tabular">${escapeHtml(formatPrice(item.price))}</span>` : ""}
                 </div>`
               : "";
 
@@ -1261,17 +1174,17 @@
               <div>
                 <div class="card-top">
                   <div class="tag-row">
-                    <span class="rank-tag mono">${rankLabel}</span>
-                    <span class="source-tag">${item.source}</span>
+                    <span class="rank-tag mono">${escapeHtml(rankLabel)}</span>
+                    <span class="source-tag">${escapeHtml(item.source)}</span>
                   </div>
-                  <span class="card-time mono">${formatTime(item.updatedAt)}</span>
+                  <span class="card-time mono">${escapeHtml(formatTime(item.updatedAt))}</span>
                 </div>
-                <h3 class="card-title">${item.title}</h3>
-                <p class="card-note">${item.summary}</p>
+                <h3 class="card-title">${escapeHtml(item.title)}</h3>
+                <p class="card-note">${escapeHtml(item.summary)}</p>
               </div>
               <div class="card-bottom">
                 ${priceHtml}
-                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="card-cta">
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="card-cta">
                   원문에서 보기 <span aria-hidden="true">→</span>
                 </a>
               </div>
@@ -1290,13 +1203,17 @@
       const q = state.query.trim().toLowerCase();
       const filtered = [...DEALS]
         .filter((item) => {
-          const matchSource = state.source === "전체" || item.source === state.source;
+          const matchSource =
+            state.source === "전체" ||
+            [item.source, item.shop, item.title].some((value) => value.toLowerCase().includes(state.source.toLowerCase()));
           const matchType = state.type === "전체" || item.type === state.type;
           const matchQuery =
             !q ||
             item.title.toLowerCase().includes(q) ||
             item.summary.toLowerCase().includes(q) ||
-            item.source.toLowerCase().includes(q);
+            item.source.toLowerCase().includes(q) ||
+            item.shop.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q);
           return matchSource && matchType && matchQuery;
         })
         .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
@@ -1314,32 +1231,33 @@
 
       body.innerHTML = filtered
         .map((item) => {
-          const hasPriceInfo = item.discount !== null || item.price !== null;
+          const hasPriceInfo = item.discount !== null || (item.price !== null && item.price !== "");
           const priceColHtml = hasPriceInfo
             ? `
-              ${item.discount !== null ? `<span class="row-discount mono">-${item.discount}%</span>` : ""}
-              ${item.price !== null ? `<span class="row-price tabular">${formatPrice(item.price)}</span>` : ""}
+              ${item.discount !== null ? `<span class="row-discount mono">-${escapeHtml(item.discount)}%</span>` : ""}
+              ${item.price !== null && item.price !== "" ? `<span class="row-price tabular">${escapeHtml(formatPrice(item.price))}</span>` : ""}
             `
             : "";
+          const details = [item.shop, item.category, item.summary].filter(Boolean).join(" · ");
 
           return `
             <div class="timetable-row">
-              <div class="col-time mono">${formatTime(item.updatedAt)}</div>
+              <div class="col-time mono">${escapeHtml(formatTime(item.updatedAt))}</div>
               <div>
-                <span class="source-tag">${item.source}</span>
+                <span class="source-tag">${escapeHtml(item.source)}</span>
               </div>
               <div class="col-title">
                 <div class="row-title-line">
-                  <span class="type-tag ${item.type === "할인" ? "sale" : "new"}">${item.type}</span>
-                  <span class="row-title">${item.title}</span>
+                  ${item.type ? `<span class="type-tag ${item.type === "할인" ? "sale" : "new"}">${escapeHtml(item.type)}</span>` : ""}
+                  <span class="row-title">${escapeHtml(item.title)}</span>
                 </div>
-                <span class="row-sub">${item.summary}</span>
+                ${details ? `<span class="row-sub">${escapeHtml(details)}</span>` : ""}
               </div>
               <div class="col-price">
                 ${priceColHtml}
               </div>
               <div class="col-link">
-                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="row-cta">
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="row-cta">
                   보러가기
                 </a>
               </div>
@@ -1347,6 +1265,51 @@
           `;
         })
         .join("");
+    }
+
+    async function loadDeals() {
+      const status = document.getElementById("dataStatus");
+      try {
+        const response = await fetch("./data/data.json");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        if (!payload || !Array.isArray(payload.items)) {
+          throw new Error("data.json에 items 목록이 없어요.");
+        }
+
+        DEALS = payload.items.map((item) => {
+          if (!item || !item.title || !item.source || !item.published || !item.link) {
+            throw new Error("필수 게시글 정보(title, source, published, link)가 빠져 있어요.");
+          }
+          const url = new URL(item.link, window.location.href);
+          if (url.protocol !== "http:" && url.protocol !== "https:") {
+            throw new Error("원문 링크는 http 또는 https 주소여야 해요.");
+          }
+          return {
+            id: String(item.id || ""),
+            source: String(item.source),
+            shop: String(item.shop || ""),
+            title: String(item.title),
+            summary: String(item.summary || ""),
+            category: String(item.category || ""),
+            type: getType(item),
+            discount: typeof item.discount === "number" && Number.isFinite(item.discount) ? item.discount : null,
+            price: item.price === undefined || item.price === null ? "" : item.price,
+            updatedAt: String(item.published),
+            url: url.href
+          };
+        }).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+        renderTop5();
+        renderFeed();
+        document.getElementById("lastUpdated").textContent =
+          payload.updated ? formatTime(payload.updated) : "업데이트 정보 없음";
+        status.textContent = `수업용 가상 데이터 ${DEALS.length}건을 불러왔어요.`;
+      } catch (error) {
+        status.textContent = `게시글을 불러오지 못했어요: ${error.message}`;
+        status.style.color = "var(--signal-red)";
+        document.getElementById("lastUpdated").textContent = "불러오기 실패";
+      }
     }
 
     // Event bindings
@@ -1403,9 +1366,7 @@
       themeLabel.textContent = next === "dark" ? "라이트 모드" : "다크 모드";
     });
 
-    // Initial render
-    renderTop5();
-    renderFeed();
+    loadDeals();
   </script>
 </body>
 </html>
