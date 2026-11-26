@@ -3,73 +3,73 @@
   "cases": [
     {
       "id": "furniture-sale-hanssem",
-      "title": "[Hanssem] Bache 703 four-seat sofa spring sale, 25% off",
-      "category": "furniture discount",
+      "title": "[한샘] 바흐 703 4인용 소파 봄맞이 25% 할인",
+      "category": "가구 할인",
       "expectedRelevant": true,
-      "expectedReason": "An in-scope brand is offering a furniture discount."
+      "expectedReason": "관심 브랜드가 가구 할인 혜택을 제공해요."
     },
     {
       "id": "furniture-event-ohouse",
-      "title": "[Ohouse] Bedroom furniture exhibition with special prices on bed frames and nightstands",
-      "category": "furniture exhibition",
+      "title": "[오늘의집] 침실 가구 기획전: 침대 프레임·협탁 특가",
+      "category": "가구 기획전",
       "expectedRelevant": true,
-      "expectedReason": "An in-scope brand is promoting a furniture exhibition."
+      "expectedReason": "관심 브랜드가 가구 기획전을 진행해요."
     },
     {
       "id": "furniture-launch-livart",
-      "title": "[Hyundai Livart] Launches a new modular fabric sofa collection",
-      "category": "new furniture launch",
+      "title": "[현대리바트] 모듈형 패브릭 소파 신규 컬렉션 출시",
       "expectedRelevant": true,
-      "expectedReason": "An in-scope brand is launching new furniture."
+      "category": "가구 신상품 출시",
+      "expectedReason": "관심 브랜드가 새로운 가구 컬렉션을 출시해요."
     },
     {
       "id": "furniture-launch-shinsegae",
-      "title": "[Shinsegae Department Store] Unveils a new premium mattress collection",
-      "category": "new furniture launch",
+      "title": "[신세계백화점] 프리미엄 매트리스 신상품 컬렉션 공개",
+      "category": "가구 신상품 출시",
       "expectedRelevant": true,
-      "expectedReason": "An in-scope brand is launching new furniture."
+      "expectedReason": "관심 브랜드가 새로운 가구 컬렉션을 공개해요."
     },
     {
       "id": "stock-news-lotte",
-      "title": "[Lotte Department Store] Shares rise after quarterly earnings report",
-      "category": "stock news",
+      "title": "[롯데백화점] 분기 실적 호조로 주가 상승",
+      "category": "주식 뉴스",
       "expectedRelevant": false,
-      "expectedReason": "This is stock and company news, not a furniture offer."
+      "expectedReason": "가구 소식이 아닌 주식 및 기업 뉴스예요."
     },
     {
       "id": "hiring-hanssem",
-      "title": "[Hanssem] Hiring showroom furniture sales consultants",
-      "category": "hiring",
+      "title": "[한샘] 가구 매장 영업·디자이너 채용 공고",
+      "category": "채용",
       "expectedRelevant": false,
-      "expectedReason": "This is a recruitment notice."
+      "expectedReason": "가구 할인이나 신상품이 아닌 채용 공고예요."
     },
     {
       "id": "overseas-only-livart",
-      "title": "[Hyundai Livart] 40% furniture sale at its New York local stores only",
-      "category": "overseas local-store discount",
+      "title": "[현대리바트] 뉴욕 현지 매장 한정 가구 40% 할인",
+      "category": "해외 현지 매장 할인",
       "expectedRelevant": false,
-      "expectedReason": "The offer is limited to overseas local stores."
+      "expectedReason": "해외 현지 매장에서만 진행하는 행사예요."
     },
     {
       "id": "non-furniture-sale-ohouse",
-      "title": "[Ohouse] Air purifier brand week with 30% off selected appliances",
-      "category": "non-furniture discount",
+      "title": "[오늘의집] 공기청정기 브랜드 위크, 일부 가전 30% 할인",
+      "category": "가구와 무관한 할인",
       "expectedRelevant": false,
-      "expectedReason": "The discounted products are appliances, not furniture."
+      "expectedReason": "할인 상품이 가구가 아닌 가전제품이에요."
     },
     {
       "id": "unrelated-brand-sale",
-      "title": "[IKEA] 20% off dining tables at domestic stores",
-      "category": "unlisted-brand discount",
+      "title": "[이케아] 국내 매장 식탁 20% 할인",
+      "category": "관심 외 브랜드 할인",
       "expectedRelevant": false,
-      "expectedReason": "The offer is from a brand outside the user's interests."
+      "expectedReason": "관심 브랜드가 아닌 곳에서 진행하는 가구 할인 행사예요."
     },
     {
       "id": "food-sale-shinsegae",
-      "title": "[Shinsegae Department Store] Holiday food gift sets on special sale",
-      "category": "unrelated product discount",
+      "title": "[신세계백화점] 명절 식품 선물세트 특가 할인",
+      "category": "가구와 무관한 할인",
       "expectedRelevant": false,
-      "expectedReason": "The promotion is for food, not furniture."
+      "expectedReason": "할인 상품이 가구가 아닌 식품이에요."
     }
   ]
 }

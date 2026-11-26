@@ -257,6 +257,85 @@
       flex: 1;
     }
 
+    .prompt-test-panel {
+      padding: 0 16px 16px;
+      margin-bottom: 16px;
+      background-color: var(--surface-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .prompt-test-panel summary {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      color: var(--on-surface);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .prompt-test-panel summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .prompt-test-description {
+      margin-bottom: 12px;
+      color: var(--on-surface-muted);
+      font-size: 13px;
+    }
+
+    .prompt-test-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .prompt-test-status {
+      color: var(--on-surface-muted);
+      font-size: 13px;
+    }
+
+    .ai-test-results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .ai-test-version {
+      min-width: 0;
+      padding: 16px;
+      background-color: var(--surface);
+      border-radius: var(--radius-md);
+    }
+
+    .ai-test-version h3 {
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .ai-test-score {
+      margin-bottom: 12px;
+      color: var(--on-surface-muted);
+      font-size: 13px;
+    }
+
+    .ai-test-wrong-list {
+      padding-left: 20px;
+    }
+
+    .ai-test-wrong-list li {
+      padding: 8px 0;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 13px;
+    }
+
+    .ai-test-wrong-list p {
+      color: var(--on-surface-muted);
+    }
+
     /* Main Container */
     .container {
       max-width: 1200px;
@@ -954,6 +1033,9 @@
       .ai-progress {
         width: 100%;
       }
+      .ai-test-results-grid {
+        grid-template-columns: 1fr;
+      }
       .timetable-head {
         display: none;
       }
@@ -1130,6 +1212,19 @@
           <button type="button" class="theme-btn" id="aiResetBtn" disabled>AI 필터 초기화</button>
         </div>
       </div>
+      <details class="prompt-test-panel">
+        <summary>프롬프트 정답률 비교 실습</summary>
+        <p class="prompt-test-description">
+          같은 가상 게시글 10건을 v1과 v2로 각각 판단해 사람이 정한 정답률과 오답 사례를 비교해요.
+        </p>
+        <div class="prompt-test-controls">
+          <button type="button" class="theme-btn" id="promptCompareBtn" disabled>v1·v2 비교 실행</button>
+          <span id="promptCompareStatus" class="prompt-test-status" role="status" aria-live="polite">
+            모델 상태를 확인하고 있어요.
+          </span>
+        </div>
+        <div id="promptCompareResults" class="ai-test-results-grid"></div>
+      </details>
 
       <div class="filter-bar" role="region" aria-label="가구 소식 필터">
         <div class="chip-group" id="sourceChips" role="group" aria-label="출처 선택">
@@ -1209,6 +1304,12 @@
     };
     let aiDiagnosis = null;
     let aiStatusRequest = 0;
+    const PROMPT_INTERESTS =
+      "User's interests: furniture offers from Ohouse, Hyundai Livart, Hanssem, Shinsegae Department Store, and Lotte Department Store.";
+    const PROMPT_V1_CRITERION =
+      "Mark relevant = true only for furniture discounts, special deals, sales, promotions, or campaigns from these brands.";
+    const PROMPT_V2_CRITERION =
+      "Mark relevant = true only for furniture discounts, special deals, sales, promotions, campaigns, or new furniture product launches from these brands.";
 
     const escapeHtml = (value) =>
       String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -1240,6 +1341,68 @@
       if (item.source === "뽐뿌" || /할인|특가|세일|쿠폰|행사|쓱데이/.test(text)) return "할인";
       return "";
     };
+
+    function validateAiResponse(result, label) {
+      if (
+        !result ||
+        typeof result.relevant !== "boolean" ||
+        typeof result.price !== "string" ||
+        typeof result.discount !== "string" ||
+        typeof result.reason !== "string"
+      ) {
+        throw new Error(`${label}의 AI 응답이 schema.json 형식과 맞지 않아요.`);
+      }
+      return result;
+    }
+
+    function normalizePromptText(prompt) {
+      return prompt.replace(/\r\n?/g, "\n").trim();
+    }
+
+    async function loadResponseSchema() {
+      const response = await fetch("./ai/schema.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`ai/schema.json을 불러오지 못했어요 (HTTP ${response.status}).`);
+      const schemaFile = await response.json();
+      const schema = await AI.loadSchema("./ai/schema.json");
+      if (JSON.stringify(schema) !== JSON.stringify(schemaFile)) {
+        throw new Error("ai/schema.json의 응답 형식을 확인하지 못했어요.");
+      }
+      const requiredFields = ["relevant", "price", "discount", "reason"];
+      if (
+        !schema.properties ||
+        schema.properties.relevant?.type !== "boolean" ||
+        !["price", "discount", "reason"].every((key) => schema.properties[key]?.type === "string") ||
+        !Array.isArray(schema.required) ||
+        !requiredFields.every((key) => schema.required.includes(key))
+      ) {
+        throw new Error("ai/schema.json이 기존 판정 응답 형식과 맞지 않아요.");
+      }
+      return schema;
+    }
+
+    async function loadPromptTestCases() {
+      const response = await fetch("./ai/test_cases.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`ai/test_cases.json을 불러오지 못했어요 (HTTP ${response.status}).`);
+      const payload = await response.json();
+      if (!payload || !Array.isArray(payload.cases) || payload.cases.length !== 10) {
+        throw new Error("ai/test_cases.json에는 테스트 게시글 10건이 있어야 해요.");
+      }
+      const ids = new Set();
+      for (const testCase of payload.cases) {
+        if (
+          !testCase ||
+          !testCase.id ||
+          ids.has(testCase.id) ||
+          !testCase.title ||
+          typeof testCase.expectedRelevant !== "boolean" ||
+          typeof testCase.expectedReason !== "string"
+        ) {
+          throw new Error("테스트 게시글에 중복 ID나 필수 정답 정보가 있어요.");
+        }
+        ids.add(testCase.id);
+      }
+      return payload.cases;
+    }
 
     function renderTop5() {
       const top5Grid = document.getElementById("top5Grid");
@@ -1484,6 +1647,8 @@
     async function refreshAiDiagnosis() {
       const requestId = ++aiStatusRequest;
       state.aiStatusLoading = true;
+      document.getElementById("aiFilterBtn").disabled = true;
+      document.getElementById("promptCompareBtn").disabled = true;
       aiDiagnosis = { secure: isSecureContext, lm: "확인 중", translate: "확인 중" };
       renderAiDiagnosis();
 
@@ -1497,6 +1662,7 @@
       state.aiStatusLoading = false;
       renderAiDiagnosis();
       document.getElementById("aiFilterBtn").disabled = DEALS.length === 0 || state.aiRunning;
+      document.getElementById("promptCompareBtn").disabled = state.aiRunning;
       return getAiUnavailableReasons(aiDiagnosis);
     }
 
@@ -1536,29 +1702,18 @@
         const failedPreparation = preparations.find((result) => result.status === "rejected");
         if (failedPreparation) throw failedPreparation.reason;
 
+        aiDiagnosis = { secure: isSecureContext, lm: "available", translate: "available" };
+        state.aiStatusLoading = false;
+        renderAiDiagnosis();
         progress.hidden = false;
         progress.value = 0;
         progressText.textContent = "모델 준비가 끝났어요. 판단 기준과 응답 형식을 불러오고 있어요.";
 
         const prompt = await AI.loadPrompt("./ai/prompt.md");
-        if (!prompt.includes("User's interests: furniture offers from Ohouse, Hyundai Livart, Hanssem, Shinsegae Department Store, and Lotte Department Store.")) {
+        if (!prompt.includes(PROMPT_INTERESTS)) {
           throw new Error("ai/prompt.md를 읽지 못했거나 줍줍냥이 관심 브랜드 기준이 없어요.");
         }
-        const schemaResponse = await fetch("./ai/schema.json", { cache: "no-store" });
-        if (!schemaResponse.ok) throw new Error(`ai/schema.json을 불러오지 못했어요 (HTTP ${schemaResponse.status}).`);
-        const schemaFile = await schemaResponse.json();
-        const schema = await AI.loadSchema("./ai/schema.json");
-        if (JSON.stringify(schema) !== JSON.stringify(schemaFile)) {
-          throw new Error("ai/schema.json의 응답 형식을 확인하지 못했어요.");
-        }
-        if (
-          !schema.properties ||
-          schema.properties.relevant?.type !== "boolean" ||
-          !Array.isArray(schema.required) ||
-          !schema.required.includes("relevant")
-        ) {
-          throw new Error("ai/schema.json에 필요한 relevant 응답 항목이 없어요.");
-        }
+        const schema = await loadResponseSchema();
 
         const session = await AI.createSession(prompt);
         const relevantDeals = new Set();
@@ -1567,16 +1722,10 @@
             const item = DEALS[index];
             progressText.textContent = `게시글 제목 번역 및 관련성 판단 중 · ${index + 1}/${DEALS.length}`;
             const translatedTitle = await KoTranslate.toEnglish(item.title);
-            const result = await AI.ask(session, translatedTitle, schema);
-            if (
-              !result ||
-              typeof result.relevant !== "boolean" ||
-              typeof result.price !== "string" ||
-              typeof result.discount !== "string" ||
-              typeof result.reason !== "string"
-            ) {
-              throw new Error(`게시글 ${index + 1}의 AI 응답이 schema.json 형식과 맞지 않아요.`);
-            }
+            const result = validateAiResponse(
+              await AI.ask(session, translatedTitle, schema),
+              `게시글 ${index + 1}`
+            );
             if (result.relevant) relevantDeals.add(item);
             progress.value = ((index + 1) / DEALS.length) * 100;
           }
@@ -1599,7 +1748,152 @@
       } finally {
         state.aiRunning = false;
         button.disabled = DEALS.length === 0 || state.aiStatusLoading;
+        document.getElementById("promptCompareBtn").disabled = state.aiStatusLoading;
         resetButton.disabled = !state.aiRelevantDeals;
+      }
+    }
+
+    function renderPromptVersionResults(version, cases, predictions) {
+      const correctCount = predictions.filter(
+        (prediction, index) => prediction === cases[index].expectedRelevant
+      ).length;
+      const wrongCases = cases
+        .map((testCase, index) => ({ testCase, prediction: predictions[index] }))
+        .filter(({ testCase, prediction }) => prediction !== testCase.expectedRelevant);
+      const accuracy = Math.round((correctCount / cases.length) * 100);
+      const wrongCasesHtml = wrongCases.length
+        ? `<ol class="ai-test-wrong-list">
+            ${wrongCases.map(({ testCase, prediction }) => `
+              <li>
+                <strong>${escapeHtml(testCase.title)}</strong>
+                <p>정답: ${testCase.expectedRelevant ? "관련 있음 (true)" : "무관 (false)"}
+                  · 판단: ${prediction ? "관련 있음 (true)" : "무관 (false)"}</p>
+                <p>정답 근거: ${escapeHtml(testCase.expectedReason)}</p>
+              </li>
+            `).join("")}
+          </ol>`
+        : '<p>오답이 없어요.</p>';
+
+      return `
+        <section class="ai-test-version" aria-label="${escapeHtml(version)} 정답률 결과">
+          <h3>${escapeHtml(version)} 정답률</h3>
+          <p class="ai-test-score mono">${correctCount}/${cases.length}건 · ${accuracy}% · 오답 ${wrongCases.length}건</p>
+          <strong>오답 사례</strong>
+          ${wrongCasesHtml}
+        </section>
+      `;
+    }
+
+    async function evaluatePromptVersion(version, prompt, cases, titles, schema, offset, totalSteps) {
+      const session = await AI.createSession(prompt);
+      const predictions = [];
+      try {
+        for (let index = 0; index < cases.length; index += 1) {
+          const label = `${version} 판단 중 · ${index + 1}/${cases.length}`;
+          document.getElementById("promptCompareStatus").textContent = label;
+          document.getElementById("aiProgressText").textContent = `프롬프트 정답률 비교 · ${label}`;
+          const result = validateAiResponse(
+            await AI.ask(session, titles[index], schema),
+            `${version} 테스트 게시글 ${index + 1}`
+          );
+          predictions.push(result.relevant);
+          document.getElementById("aiProgress").value =
+            ((offset + index + 1) / totalSteps) * 100;
+        }
+      } finally {
+        session.destroy();
+      }
+      return predictions;
+    }
+
+    async function runPromptComparison(modelReady, translatorReady) {
+      const button = document.getElementById("promptCompareBtn");
+      const status = document.getElementById("promptCompareStatus");
+      const results = document.getElementById("promptCompareResults");
+      const progress = document.getElementById("aiProgress");
+      const progressText = document.getElementById("aiProgressText");
+
+      try {
+        const preparations = await Promise.allSettled([modelReady, translatorReady]);
+        const failedPreparation = preparations.find((result) => result.status === "rejected");
+        if (failedPreparation) throw failedPreparation.reason;
+
+        aiDiagnosis = { secure: isSecureContext, lm: "available", translate: "available" };
+        state.aiStatusLoading = false;
+        renderAiDiagnosis();
+        progress.hidden = false;
+        progress.value = 0;
+        status.textContent = "테스트 케이스와 두 프롬프트를 불러오고 있어요.";
+        const [cases, promptV1, promptV2, livePrompt, schema] = await Promise.all([
+          loadPromptTestCases(),
+          AI.loadPrompt("./ai/prompt-v1.md"),
+          AI.loadPrompt("./ai/prompt-v2.md"),
+          AI.loadPrompt("./ai/prompt.md"),
+          loadResponseSchema()
+        ]);
+        if (
+          !promptV1.includes(PROMPT_INTERESTS) ||
+          !promptV2.includes(PROMPT_INTERESTS) ||
+          !livePrompt.includes(PROMPT_INTERESTS) ||
+          !promptV1.includes(PROMPT_V1_CRITERION) ||
+          !promptV2.includes(PROMPT_V2_CRITERION) ||
+          normalizePromptText(livePrompt) !== normalizePromptText(promptV2)
+        ) {
+          throw new Error("v1·v2 프롬프트 또는 현재 적용 프롬프트의 기준을 확인할 수 없어요.");
+        }
+        if (
+          normalizePromptText(promptV1).replace(PROMPT_V1_CRITERION, "__RELEVANCE_CRITERION__") !==
+          normalizePromptText(promptV2).replace(PROMPT_V2_CRITERION, "__RELEVANCE_CRITERION__")
+        ) {
+          throw new Error("v1과 v2는 신상품 출시 기준 하나만 달라야 해요.");
+        }
+
+        const totalSteps = cases.length * 3;
+        const translatedTitles = [];
+        for (let index = 0; index < cases.length; index += 1) {
+          status.textContent = `테스트 제목 번역 중 · ${index + 1}/${cases.length}`;
+          const title = await KoTranslate.toEnglish(cases[index].title);
+          if (typeof title !== "string" || !title.trim()) {
+            throw new Error(`테스트 게시글 ${index + 1}의 영어 번역 결과가 비어 있어요.`);
+          }
+          translatedTitles.push(title);
+          progress.value = ((index + 1) / totalSteps) * 100;
+        }
+
+        progressText.textContent = "번역이 끝났어요. v1·v2를 같은 제목으로 판정하고 있어요.";
+        const v1Predictions = await evaluatePromptVersion(
+          "v1",
+          promptV1,
+          cases,
+          translatedTitles,
+          schema,
+          cases.length,
+          totalSteps
+        );
+        const v2Predictions = await evaluatePromptVersion(
+          "v2",
+          promptV2,
+          cases,
+          translatedTitles,
+          schema,
+          cases.length * 2,
+          totalSteps
+        );
+
+        results.innerHTML = [
+          renderPromptVersionResults("v1", cases, v1Predictions),
+          renderPromptVersionResults("v2", cases, v2Predictions)
+        ].join("");
+        progress.value = 100;
+        progressText.textContent = "두 프롬프트의 테스트를 모두 마쳤어요.";
+        status.textContent = `비교 완료 · 같은 게시글 ${cases.length}건의 실제 AI 판단을 비교했어요.`;
+      } catch (error) {
+        results.innerHTML = "";
+        status.textContent = `비교를 실행하지 못했어요: ${error.message}`;
+      } finally {
+        state.aiRunning = false;
+        button.disabled = state.aiStatusLoading;
+        document.getElementById("aiFilterBtn").disabled = DEALS.length === 0 || state.aiStatusLoading;
       }
     }
 
@@ -1617,6 +1911,7 @@
       const button = document.getElementById("aiFilterBtn");
       state.aiRunning = true;
       button.disabled = true;
+      document.getElementById("promptCompareBtn").disabled = true;
       document.getElementById("aiResetBtn").disabled = true;
       document.getElementById("aiProgress").hidden = false;
       document.getElementById("aiProgress").value = 0;
@@ -1634,8 +1929,49 @@
       } catch (error) {
         state.aiRunning = false;
         button.disabled = DEALS.length === 0 || state.aiStatusLoading;
+        document.getElementById("promptCompareBtn").disabled = state.aiStatusLoading;
         document.getElementById("aiResetBtn").disabled = !state.aiRelevantDeals;
         document.getElementById("aiProgressText").textContent = `AI 필터를 적용하지 못했어요: ${error.message}`;
+      }
+    });
+
+    document.getElementById("promptCompareBtn").addEventListener("click", () => {
+      if (state.aiRunning) return;
+      const results = document.getElementById("promptCompareResults");
+      const status = document.getElementById("promptCompareStatus");
+      results.innerHTML = "";
+
+      if (aiDiagnosis) {
+        const reasons = getAiBlockingReasons(aiDiagnosis);
+        if (reasons.length) {
+          status.textContent = `비교를 실행할 수 없어요: ${reasons.join(" ")}`;
+          return;
+        }
+      }
+
+      const button = document.getElementById("promptCompareBtn");
+      state.aiRunning = true;
+      button.disabled = true;
+      document.getElementById("aiFilterBtn").disabled = true;
+      document.getElementById("aiProgress").hidden = false;
+      document.getElementById("aiProgress").value = 0;
+      document.getElementById("aiProgressText").textContent = "두 프롬프트 비교를 준비하고 있어요.";
+      status.textContent = "번역 및 언어 모델을 준비하고 있어요.";
+
+      try {
+        const progressByModel = new Map();
+        const modelPreparation = AI.prepare((loaded, model) => {
+          updateAiDownloadProgress(progressByModel, loaded, model);
+        });
+        const translatorPreparation = KoTranslate.prepare((loaded, model) => {
+          updateAiDownloadProgress(progressByModel, loaded, model);
+        });
+        void runPromptComparison(modelPreparation, translatorPreparation);
+      } catch (error) {
+        state.aiRunning = false;
+        button.disabled = state.aiStatusLoading;
+        document.getElementById("aiFilterBtn").disabled = DEALS.length === 0 || state.aiStatusLoading;
+        status.textContent = `비교를 실행하지 못했어요: ${error.message}`;
       }
     });
 
