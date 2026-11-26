@@ -1,0 +1,75 @@
+{
+  "note": "All titles are fictional classroom test data. expectedRelevant values are human-set answers.",
+  "cases": [
+    {
+      "id": "furniture-sale-hanssem",
+      "title": "[Hanssem] Bache 703 four-seat sofa spring sale, 25% off",
+      "category": "furniture discount",
+      "expectedRelevant": true,
+      "expectedReason": "An in-scope brand is offering a furniture discount."
+    },
+    {
+      "id": "furniture-event-ohouse",
+      "title": "[Ohouse] Bedroom furniture exhibition with special prices on bed frames and nightstands",
+      "category": "furniture exhibition",
+      "expectedRelevant": true,
+      "expectedReason": "An in-scope brand is promoting a furniture exhibition."
+    },
+    {
+      "id": "furniture-launch-livart",
+      "title": "[Hyundai Livart] Launches a new modular fabric sofa collection",
+      "category": "new furniture launch",
+      "expectedRelevant": true,
+      "expectedReason": "An in-scope brand is launching new furniture."
+    },
+    {
+      "id": "furniture-launch-shinsegae",
+      "title": "[Shinsegae Department Store] Unveils a new premium mattress collection",
+      "category": "new furniture launch",
+      "expectedRelevant": true,
+      "expectedReason": "An in-scope brand is launching new furniture."
+    },
+    {
+      "id": "stock-news-lotte",
+      "title": "[Lotte Department Store] Shares rise after quarterly earnings report",
+      "category": "stock news",
+      "expectedRelevant": false,
+      "expectedReason": "This is stock and company news, not a furniture offer."
+    },
+    {
+      "id": "hiring-hanssem",
+      "title": "[Hanssem] Hiring showroom furniture sales consultants",
+      "category": "hiring",
+      "expectedRelevant": false,
+      "expectedReason": "This is a recruitment notice."
+    },
+    {
+      "id": "overseas-only-livart",
+      "title": "[Hyundai Livart] 40% furniture sale at its New York local stores only",
+      "category": "overseas local-store discount",
+      "expectedRelevant": false,
+      "expectedReason": "The offer is limited to overseas local stores."
+    },
+    {
+      "id": "non-furniture-sale-ohouse",
+      "title": "[Ohouse] Air purifier brand week with 30% off selected appliances",
+      "category": "non-furniture discount",
+      "expectedRelevant": false,
+      "expectedReason": "The discounted products are appliances, not furniture."
+    },
+    {
+      "id": "unrelated-brand-sale",
+      "title": "[IKEA] 20% off dining tables at domestic stores",
+      "category": "unlisted-brand discount",
+      "expectedRelevant": false,
+      "expectedReason": "The offer is from a brand outside the user's interests."
+    },
+    {
+      "id": "food-sale-shinsegae",
+      "title": "[Shinsegae Department Store] Holiday food gift sets on special sale",
+      "category": "unrelated product discount",
+      "expectedRelevant": false,
+      "expectedReason": "The promotion is for food, not furniture."
+    }
+  ]
+}

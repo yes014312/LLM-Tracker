@@ -1541,8 +1541,8 @@
         progressText.textContent = "모델 준비가 끝났어요. 판단 기준과 응답 형식을 불러오고 있어요.";
 
         const prompt = await AI.loadPrompt("./ai/prompt.md");
-        if (!prompt.includes("User's interests: furniture discounts and new furniture product launches.")) {
-          throw new Error("ai/prompt.md를 읽지 못했거나 가구 관련 판단 기준이 없어요.");
+        if (!prompt.includes("User's interests: furniture offers from Ohouse, Hyundai Livart, Hanssem, Shinsegae Department Store, and Lotte Department Store.")) {
+          throw new Error("ai/prompt.md를 읽지 못했거나 줍줍냥이 관심 브랜드 기준이 없어요.");
         }
         const schemaResponse = await fetch("./ai/schema.json", { cache: "no-store" });
         if (!schemaResponse.ok) throw new Error(`ai/schema.json을 불러오지 못했어요 (HTTP ${schemaResponse.status}).`);
